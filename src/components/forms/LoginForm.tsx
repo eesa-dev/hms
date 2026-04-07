@@ -67,7 +67,9 @@ export default function LoginForm() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FieldGroup className="space-y-4">
             <Field>
-              <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Email</FieldLabel>
+              <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                Email
+              </FieldLabel>
               <Input
                 type="email"
                 placeholder="Enter your email"
@@ -81,7 +83,9 @@ export default function LoginForm() {
             </Field>
 
             <Field>
-              <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Password</FieldLabel>
+              <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                Password
+              </FieldLabel>
               <div className="relative">
                 <Input
                   type="password"
@@ -92,25 +96,40 @@ export default function LoginForm() {
                 />
               </div>
               {form.formState.errors.password && (
-                <FieldError>{form.formState.errors.password.message}</FieldError>
+                <FieldError>
+                  {form.formState.errors.password.message}
+                </FieldError>
               )}
             </Field>
           </FieldGroup>
 
+          {errorMsg && (
+            <div className="bg-destructive/10 border border-destructive/20 text-destructive text-xs py-2 px-3 rounded-lg text-center font-medium animate-shake">
+              {errorMsg}
+            </div>
+          )}
+
           <div className="pt-2">
             <Button
               type="submit"
-              className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 rounded-xl text-sm transition-all active:scale-[0.98]"
+              className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 rounded-full text-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2"
               disabled={isPending}
             >
-              {isPending ? "Signing In..." : "Sign In"}
+              {isPending ? (
+                <>
+                  <LoadingSpinner className="h-4 w-4" />
+                  <span>Signing In...</span>
+                </>
+              ) : (
+                "Sign In"
+              )}
             </Button>
           </div>
         </form>
 
         <div className="text-center pt-2">
           <p className="text-xs text-muted-foreground font-light">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link
               href="/register"
               className="text-primary font-bold hover:underline decoration-primary underline-offset-4"
