@@ -1,110 +1,149 @@
-/* Modified by @design-enhancer — Layer 3: Clinical White — Landing Page */
+/* Redesigned Landing Page — feat/landing-page-v2 */
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Activity, Shield, Stethoscope } from "lucide-react";
 
-const features = [
-  {
-    icon: Activity,
-    title: "Patient Care",
-    description:
-      "Book appointments online and access your complete medical history from anywhere.",
-    color: "text-primary",
-    bg: "bg-primary/8",
-  },
-  {
-    icon: Stethoscope,
-    title: "Doctor Efficiency",
-    description:
-      "Manage consultations, write prescriptions, and review EMR in one unified interface.",
-    color: "text-success",
-    bg: "bg-success/8",
-  },
-  {
-    icon: Shield,
-    title: "Hospital Operations",
-    description:
-      "Streamline billing, pharmacy inventory, and staff management with real-time data.",
-    color: "text-warning",
-    bg: "bg-warning/8",
-  },
+const avatars = [
+  "https://i.pravatar.cc/150?u=1",
+  "https://i.pravatar.cc/150?u=2",
+  "https://i.pravatar.cc/150?u=3",
+  "https://i.pravatar.cc/150?u=4",
 ];
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <main className="flex-1 flex flex-col items-center justify-center px-6 py-16 md:py-24">
-        <div className="max-w-3xl w-full text-center space-y-10 animate-slide-up">
+    <div className="relative h-screen max-h-screen w-full overflow-hidden font-sans bg-background">
+      {/* Background Image with Overlay */}
+      <div className="absolute inset-0 z-0">
+        <Image
+          src="/images/hero-bg.png"
+          alt="Healthcare background"
+          fill
+          priority
+          className="object-cover object-right"
+        />
+        {/* Subtle Gradient to improve text readability on the left */}
+        <div className="absolute inset-0 bg-linear-to-r from-white/40 via-white/10 to-transparent" />
+      </div>
 
-          {/* Trust badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-success inline-block" />
-            Secure · HIPAA-Aware · 99.9% Uptime
+      <header className="relative z-20 flex items-center justify-between px-6 py-6 md:px-16 md:py-8">
+        <div className="flex items-center gap-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary shadow-lg shadow-primary/20">
+            <span className="text-xl font-bold text-white">H</span>
+          </div>
+          <span className="text-2xl font-bold tracking-tight text-slate-900">
+            HMS<span className="text-primary">.</span>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <Link href="/login">
+            <Button className="bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 shadow-sm rounded-full pr-1 gap-4 flex items-center h-12">
+              <span className="pl-4 font-semibold">Login</span>
+              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white">
+                <ArrowRight className="h-4 w-4" />
+              </div>
+            </Button>
+          </Link>
+          <Link href="/register">
+            <Button className="bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 shadow-sm rounded-full pr-1 gap-4 flex items-center h-12">
+              <span className="pl-4 font-semibold">Register</span>
+              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white">
+                <ArrowRight className="h-4 w-4" />
+              </div>
+            </Button>
+          </Link>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <main className="relative z-10 flex flex-col justify-center h-[calc(100vh-80px)] px-6 md:px-16 pb-12">
+        <div className="max-w-4xl space-y-6 animate-slide-up">
+          {/* Social Proof */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div className="flex -space-x-3">
+              {avatars.map((url, i) => (
+                <div
+                  key={i}
+                  className="relative h-10 w-10 rounded-full border-2 border-white overflow-hidden shadow-sm"
+                >
+                  <Image
+                    src={url}
+                    alt={`User ${i}`}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs font-semibold text-slate-500 tracking-wide">
+              Trusted by{" "}
+              <span className="text-slate-900 font-bold">135k+ people</span>
+            </p>
           </div>
 
           {/* Headline */}
           <div className="space-y-4">
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground leading-tight">
-              Modern{" "}
-              <span className="text-primary">Hospital Management</span>
-              <br />
-              System
+            <h1 className="text-5xl md:text-7xl font-black tracking-tight text-slate-900 leading-none max-w-2xl">
+              Your Trusted <br />
+              Partner in Modern <br />
+              Healthcare
             </h1>
-            <p className="text-xl text-slate-600 max-w-2xl mx-auto leading-relaxed">
-              A  digital platform designed to streamline healthcare operations, 
-              from seamless patient registration and smart appointment scheduling to 
-              integrated medical records and pharmacy management.
-            </p>
-          </div>
 
-          {/* Feature cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 text-left">
-            {features.map((feature) => (
-              <div
-                key={feature.title}
-                className="p-5 bg-card rounded-xl border border-border hover:border-border-strong hover:shadow-sm transition-all duration-200"
-              >
-                <div
-                  className={`h-9 w-9 rounded-lg ${feature.bg} flex items-center justify-center mb-3`}
+            {/* Action CTA Like in Reference */}
+            <div className="pt-2">
+              <Link href="/register">
+                <Button
+                  size="lg"
+                  className="bg-white text-slate-800 hover:bg-slate-50 shadow-md border border-slate-100 rounded-full pr-1 gap-6 flex items-center h-14 min-w-[220px]"
                 >
-                  <feature.icon className={`h-4.5 w-4.5 ${feature.color}`} />
-                </div>
-                <h3 className="font-semibold text-foreground text-sm mb-1">
-                  {feature.title}
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {feature.description}
-                </p>
-              </div>
-            ))}
-          </div>
+                  <span className="pl-6 font-bold text-lg">
+                    Explore Services
+                  </span>
+                  <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center text-white">
+                    <ArrowRight className="h-5 w-5" />
+                  </div>
+                </Button>
+              </Link>
+            </div>
 
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-            <Link href="/login">
-              <Button
-                size="lg"
-                className="w-full sm:w-44 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
-              >
-                Sign In
-              </Button>
-            </Link>
-            <Link href="/register">
-              <Button
-                size="lg"
-                variant="outline"
-                className="w-full sm:w-44 font-semibold rounded-lg"
-              >
-                Register as Patient
-              </Button>
-            </Link>
+            <div className="pt-4 space-y-3 max-w-lg">
+              <h3 className="text-lg md:text-xl font-bold text-slate-800 cursor-default uppercase tracking-wider">
+                Comprehensive Care
+              </h3>
+              <p className="text-sm md:text-base text-slate-600 leading-relaxed font-medium">
+                Accessible, modern medical care — where technology meets
+                compassion. Book appointments, view reports, and stay healthy
+                from anywhere.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Trust Elements / Glassmorphism Box (Bottom Right) */}
+        <div className="absolute bottom-12 right-6 md:right-16 hidden lg:block animate-fade-in delay-500">
+          <div className="p-8 rounded-4xl backdrop-blur-md bg-white/30 border border-white/50 shadow-2xl max-w-xs space-y-6">
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+              Trusted Care Rate
+            </p>
+            <div className="space-y-1">
+              <h4 className="text-5xl font-black text-slate-900">97%</h4>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed font-medium">
+              Our patients trust us and are consistently satisfied with our
+              treatment & support.
+            </p>
           </div>
         </div>
       </main>
 
-      <footer className="py-6 border-t border-border text-center text-xs text-muted-foreground">
-        <p>© {new Date().getFullYear()} HMS — Digital Healthcare Solutions</p>
-      </footer>
+      {/* Subtle Bottom Bar Indicators like in Ref */}
+      <div className="absolute bottom-4 left-0 w-full flex justify-center gap-4">
+        <div className="h-1 w-24 bg-white/20 rounded-full overflow-hidden"></div>
+        <div className="h-1 w-32 bg-white/80 rounded-full"></div>
+        <div className="h-1 w-24 bg-white/20 rounded-full"></div>
+      </div>
     </div>
   );
 }

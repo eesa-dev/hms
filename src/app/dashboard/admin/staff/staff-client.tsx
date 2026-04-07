@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition, useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { staffCreationSchema } from "@/schemas/user.schema";
@@ -102,6 +102,7 @@ export default function StaffPageClient({ initialStaff }: StaffPageClientProps) 
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
   }, []);
 
@@ -118,7 +119,10 @@ export default function StaffPageClient({ initialStaff }: StaffPageClientProps) 
     },
   });
 
-  const roleValue = form.watch("role");
+  const roleValue = useWatch({
+    control: form.control,
+    name: "role",
+  });
 
   const onSubmit = (values: z.infer<typeof staffCreationSchema>) => {
     startTransition(async () => {

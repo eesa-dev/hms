@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { patientRegistrationSchema } from "../../schemas/user.schema";
@@ -42,12 +42,15 @@ export default function PatientRegistrationForm() {
     },
   });
 
-  const genderValue = form.watch("gender");
+  const genderValue = useWatch({
+    control: form.control,
+    name: "gender",
+  });
 
   const onSubmit = (values: z.infer<typeof patientRegistrationSchema>) => {
     startTransition(async () => {
       const result = await registerPatientAction(values);
-      
+
       if (result.error) {
         toast.error(result.error);
       } else if (result.success) {
@@ -73,7 +76,9 @@ export default function PatientRegistrationForm() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FieldGroup className="space-y-4">
             <Field>
-              <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Full Name</FieldLabel>
+              <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                Full Name
+              </FieldLabel>
               <Input
                 placeholder="Enter your full name"
                 disabled={isPending}
@@ -87,7 +92,9 @@ export default function PatientRegistrationForm() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Email</FieldLabel>
+                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                  Email
+                </FieldLabel>
                 <Input
                   type="email"
                   placeholder="john@example.com"
@@ -101,7 +108,9 @@ export default function PatientRegistrationForm() {
               </Field>
 
               <Field>
-                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Password</FieldLabel>
+                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                  Password
+                </FieldLabel>
                 <Input
                   type="password"
                   placeholder="••••••••"
@@ -110,14 +119,18 @@ export default function PatientRegistrationForm() {
                   {...form.register("password")}
                 />
                 {form.formState.errors.password && (
-                  <FieldError>{form.formState.errors.password.message}</FieldError>
+                  <FieldError>
+                    {form.formState.errors.password.message}
+                  </FieldError>
                 )}
               </Field>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Phone</FieldLabel>
+                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                  Phone
+                </FieldLabel>
                 <Input
                   type="tel"
                   placeholder="+123 456 7890"
@@ -131,7 +144,9 @@ export default function PatientRegistrationForm() {
               </Field>
 
               <Field>
-                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Birth Date</FieldLabel>
+                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                  Birth Date
+                </FieldLabel>
                 <Input
                   type="date"
                   disabled={isPending}
@@ -139,14 +154,18 @@ export default function PatientRegistrationForm() {
                   {...form.register("dateOfBirth")}
                 />
                 {form.formState.errors.dateOfBirth && (
-                  <FieldError>{form.formState.errors.dateOfBirth.message}</FieldError>
+                  <FieldError>
+                    {form.formState.errors.dateOfBirth.message}
+                  </FieldError>
                 )}
               </Field>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Field className="md:col-span-1">
-                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Gender</FieldLabel>
+                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                  Gender
+                </FieldLabel>
                 <Select
                   disabled={isPending}
                   onValueChange={(val: "MALE" | "FEMALE" | "OTHER" | null) => {
@@ -164,12 +183,16 @@ export default function PatientRegistrationForm() {
                   </SelectContent>
                 </Select>
                 {form.formState.errors.gender && (
-                  <FieldError>{form.formState.errors.gender.message}</FieldError>
+                  <FieldError>
+                    {form.formState.errors.gender.message}
+                  </FieldError>
                 )}
               </Field>
 
               <Field className="md:col-span-2">
-                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">Address</FieldLabel>
+                <FieldLabel className="text-foreground font-semibold mb-1.5 block text-sm">
+                  Address
+                </FieldLabel>
                 <Input
                   placeholder="Medical District, City"
                   disabled={isPending}
@@ -177,7 +200,9 @@ export default function PatientRegistrationForm() {
                   {...form.register("address")}
                 />
                 {form.formState.errors.address && (
-                  <FieldError>{form.formState.errors.address.message}</FieldError>
+                  <FieldError>
+                    {form.formState.errors.address.message}
+                  </FieldError>
                 )}
               </Field>
             </div>
@@ -185,7 +210,7 @@ export default function PatientRegistrationForm() {
 
           <Button
             type="submit"
-            className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 rounded-xl text-sm transition-all active:scale-[0.98] mt-2"
+            className="w-full bg-primary hover:bg-primary/90 text-white font-bold h-12 rounded-full text-sm transition-all active:scale-[0.98] mt-2"
             disabled={isPending}
           >
             {isPending ? "Processing..." : "Create Account"}
