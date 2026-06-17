@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 interface Transaction {
   _id: string;
@@ -72,6 +73,151 @@ export default function FinanceClient({ initialData }: FinanceClientProps) {
     return () => clearTimeout(timer);
   }, []);
 
+  const handleExportPDF = async () => {
+    const toastId = toast.loading("Generating financial ledger report...");
+    try {
+      // Dynamically import jsPDF to avoid any SSR rendering/import-time issues in Next.js
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF();
+      const timestamp = new Date().toLocaleString();
+
+      // Color Palette - Clinical Slate & Indigo
+      const primaryColor = [79, 70, 229]; // RGB for Indigo 600 (#4f46e5)
+      const slateDark = [15, 23, 42]; // RGB for Slate 900
+      const slateMuted = [100, 116, 139]; // RGB for Slate 500
+      const borderLight = [226, 232, 240]; // RGB for Slate 200
+
+      // Document Header
+      doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.rect(0, 0, 210, 15, "F"); // Colored top strip
+
+      // Title & Logo
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(22);
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("HMS", 15, 32);
+      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.text(".", 33, 32);
+
+      doc.setFontSize(18);
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("Financial Ledger Report", 15, 42);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+      doc.text(`Generated: ${timestamp}`, 15, 48);
+      doc.text("Role: Financial Administrator", 15, 53);
+
+      // Horizontal Divider
+      doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
+      doc.setLineWidth(0.5);
+      doc.line(15, 58, 195, 58);
+
+      // SECTION 1: Financial Summary Cards
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("Financial Summary", 15, 68);
+
+      const metrics = [
+        { label: "Total Revenue", value: `$${(initialData.totalRevenue || 0).toLocaleString()}` },
+        { label: "Pending Balance", value: `$${(initialData.pendingBalance || 0).toLocaleString()}` },
+        { label: "Total Transaction Count", value: String(initialData.totalTransactions || 0) },
+      ];
+
+      let cardY = 74;
+      metrics.forEach((metric) => {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(15, cardY, 180, 12, "F");
+        doc.setDrawColor(241, 245, 249);
+        doc.rect(15, cardY, 180, 12, "S");
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+        doc.text(metric.label, 20, cardY + 8);
+
+        doc.setFont("helvetica", "normal");
+        doc.text(metric.value, 120, cardY + 8);
+
+        cardY += 15;
+      });
+
+      // SECTION 2: Transaction Ledger Table
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("Transaction Ledger", 15, cardY + 8);
+
+      const tableStartY = cardY + 14;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setFillColor(241, 245, 249);
+      doc.rect(15, tableStartY, 180, 8, "F");
+
+      // Table Headers
+      doc.text("Patient Name", 18, tableStartY + 6);
+      doc.text("Amount", 80, tableStartY + 6);
+      doc.text("Status", 110, tableStartY + 6);
+      doc.text("Method", 140, tableStartY + 6);
+      doc.text("Date", 170, tableStartY + 6);
+
+      doc.setFont("helvetica", "normal");
+      let rowY = tableStartY + 8;
+      let pageNum = 1;
+
+      (initialData.recentTransactions || []).forEach((tx) => {
+        if (rowY > 265) {
+          doc.addPage();
+          pageNum += 1;
+
+          // Draw table header on new page
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setFillColor(241, 245, 249);
+          doc.rect(15, 15, 180, 8, "F");
+          doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+          doc.text("Patient Name", 18, 21);
+          doc.text("Amount", 80, 21);
+          doc.text("Status", 110, 21);
+          doc.text("Method", 140, 21);
+          doc.text("Date", 170, 21);
+
+          doc.setFont("helvetica", "normal");
+          rowY = 23;
+        }
+
+        doc.setDrawColor(241, 245, 249);
+        doc.line(15, rowY + 10, 195, rowY + 10);
+
+        // Values
+        const nameText = tx.patientName.length > 25 ? tx.patientName.substring(0, 22) + "..." : tx.patientName;
+        doc.text(nameText, 18, rowY + 7);
+        doc.text(`$${(tx.totalAmount || 0).toLocaleString()}`, 80, rowY + 7);
+        doc.text(tx.paymentStatus || "N/A", 110, rowY + 7);
+        doc.text(tx.paymentMethod || "N/A", 140, rowY + 7);
+
+        const dateText = tx.createdAt ? format(new Date(tx.createdAt), "yyyy-MM-dd") : "N/A";
+        doc.text(dateText, 170, rowY + 7);
+
+        rowY += 11;
+      });
+
+      // Footer
+      doc.setFontSize(8);
+      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+      doc.text("HMS Hospital Management System — Confidential", 15, 285);
+      doc.text(`Page ${pageNum}`, 180, 285);
+
+      doc.save(`HMS-Financial-Ledger-${new Date().toISOString().split('T')[0]}.pdf`);
+      toast.success("Financial ledger report downloaded successfully!", { id: toastId });
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Failed to generate PDF report. Please try again.", { id: toastId });
+    }
+  };
+
   if (!mounted) return null;
 
   // Calculate max for chart scaling
@@ -92,7 +238,11 @@ export default function FinanceClient({ initialData }: FinanceClientProps) {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" className="bg-card shadow-sm border-border hover:bg-muted font-semibold">
+          <Button
+            variant="outline"
+            className="bg-card shadow-sm border-border hover:bg-muted font-semibold"
+            onClick={handleExportPDF}
+          >
             <FileDown className="mr-2 h-4 w-4" /> Export Ledger
           </Button>
           <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-lg shadow-primary/20">

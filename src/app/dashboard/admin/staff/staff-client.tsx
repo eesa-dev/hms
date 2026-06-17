@@ -155,6 +155,126 @@ export default function StaffPageClient({ initialStaff }: StaffPageClientProps) 
     return sortAsc ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
   });
 
+  const handleExportPDF = async () => {
+    const toastId = toast.loading("Generating staff directory report...");
+    try {
+      // Dynamically import jsPDF to avoid any SSR rendering/import-time issues in Next.js
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF();
+      const timestamp = new Date().toLocaleString();
+
+      // Color Palette - Clinical Slate & Indigo
+      const primaryColor = [79, 70, 229]; // RGB for Indigo 600 (#4f46e5)
+      const slateDark = [15, 23, 42]; // RGB for Slate 900
+      const slateMuted = [100, 116, 139]; // RGB for Slate 500
+      const borderLight = [226, 232, 240]; // RGB for Slate 200
+
+      // Document Header
+      doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.rect(0, 0, 210, 15, "F"); // Colored top strip
+
+      // Title & Logo
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(22);
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("HMS", 15, 32);
+      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.text(".", 33, 32);
+
+      doc.setFontSize(18);
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("Staff Directory Report", 15, 42);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+      doc.text(`Generated: ${timestamp}`, 15, 48);
+      doc.text(`Total Staff Listed: ${sortedStaff.length}`, 15, 53);
+
+      // Horizontal Divider
+      doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
+      doc.setLineWidth(0.5);
+      doc.line(15, 58, 195, 58);
+
+      // SECTION: Staff Directory Table
+      const tableStartY = 68;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setFillColor(241, 245, 249);
+      doc.rect(15, tableStartY, 180, 8, "F");
+
+      // Table Headers
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("Name", 18, tableStartY + 6);
+      doc.text("Email", 65, tableStartY + 6);
+      doc.text("Role", 115, tableStartY + 6);
+      doc.text("Phone", 145, tableStartY + 6);
+      doc.text("Specialization", 170, tableStartY + 6);
+
+      doc.setFont("helvetica", "normal");
+      let rowY = tableStartY + 8;
+      let pageNum = 1;
+
+      sortedStaff.forEach((member) => {
+        if (rowY > 265) {
+          // Add a new page
+          doc.addPage();
+          pageNum += 1;
+
+          // Draw table header on new page
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setFillColor(241, 245, 249);
+          doc.rect(15, 15, 180, 8, "F");
+          doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+          doc.text("Name", 18, 21);
+          doc.text("Email", 65, 21);
+          doc.text("Role", 115, 21);
+          doc.text("Phone", 145, 21);
+          doc.text("Specialization", 170, 21);
+
+          doc.setFont("helvetica", "normal");
+          rowY = 23;
+        }
+
+        // Draw bottom border for row
+        doc.setDrawColor(241, 245, 249);
+        doc.line(15, rowY + 10, 195, rowY + 10);
+
+        // Draw values
+        doc.setFont("helvetica", "bold");
+        const nameText = member.name.length > 22 ? member.name.substring(0, 19) + "..." : member.name;
+        doc.text(nameText, 18, rowY + 7);
+
+        doc.setFont("helvetica", "normal");
+        const emailText = member.email.length > 25 ? member.email.substring(0, 22) + "..." : member.email;
+        doc.text(emailText, 65, rowY + 7);
+
+        doc.text(member.role || "N/A", 115, rowY + 7);
+        doc.text(member.phone || "N/A", 145, rowY + 7);
+
+        const specText = member.specialization || (member.experience ? `${member.experience} Yrs Exp` : "N/A");
+        const specTextTrunc = specText.length > 15 ? specText.substring(0, 12) + "..." : specText;
+        doc.text(specTextTrunc, 170, rowY + 7);
+
+        rowY += 11;
+      });
+
+      // Footer
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+      doc.text("HMS Hospital Management System — Confidential", 15, 285);
+      doc.text(`Page ${pageNum}`, 180, 285);
+
+      doc.save(`HMS-Staff-Directory-${new Date().toISOString().split('T')[0]}.pdf`);
+      toast.success("Staff directory report downloaded successfully!", { id: toastId });
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Failed to generate PDF report. Please try again.", { id: toastId });
+    }
+  };
+
   if (!mounted) return null;
 
   return (
@@ -171,8 +291,12 @@ export default function StaffPageClient({ initialStaff }: StaffPageClientProps) 
           </h2>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" className="hidden md:flex border-border bg-card shadow-sm font-semibold h-10">
-            <FileDown className="mr-2 h-4 w-4" /> Actions via CSV
+          <Button
+            variant="outline"
+            className="hidden md:flex border-border bg-card shadow-sm font-semibold h-10"
+            onClick={handleExportPDF}
+          >
+            <FileDown className="mr-2 h-4 w-4" /> Export PDF
           </Button>
           <Button
             onClick={() => setShowForm(!showForm)}

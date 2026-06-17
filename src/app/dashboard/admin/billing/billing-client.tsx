@@ -75,6 +75,129 @@ export default function AdminBillingClient({ initialBills }: AdminBillingClientP
       b._id.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleExportPDF = async () => {
+    const toastId = toast.loading("Generating billing summary report...");
+    try {
+      // Dynamically import jsPDF to avoid Next.js SSR import errors
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF();
+      const timestamp = new Date().toLocaleString();
+
+      // Color Palette - Clinical Slate & Indigo
+      const primaryColor = [79, 70, 229]; // RGB for Indigo 600 (#4f46e5)
+      const slateDark = [15, 23, 42]; // RGB for Slate 900
+      const slateMuted = [100, 116, 139]; // RGB for Slate 500
+      const borderLight = [226, 232, 240]; // RGB for Slate 200
+
+      // Document Header
+      doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.rect(0, 0, 210, 15, "F"); // Colored top strip
+
+      // Title & Logo
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(22);
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("HMS", 15, 32);
+      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.text(".", 33, 32);
+
+      doc.setFontSize(18);
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("Billing & Invoices Report", 15, 42);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+      doc.text(`Generated: ${timestamp}`, 15, 48);
+      doc.text(`Total Invoices Listed: ${filteredBills.length}`, 15, 53);
+
+      // Horizontal Divider
+      doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
+      doc.setLineWidth(0.5);
+      doc.line(15, 58, 195, 58);
+
+      // SECTION: Billing Ledger Table
+      const tableStartY = 68;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setFillColor(241, 245, 249);
+      doc.rect(15, tableStartY, 180, 8, "F");
+
+      // Table Headers
+      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+      doc.text("Patient Name", 18, tableStartY + 6);
+      doc.text("Invoice ID", 70, tableStartY + 6);
+      doc.text("Amount", 110, tableStartY + 6);
+      doc.text("Status", 135, tableStartY + 6);
+      doc.text("Method", 160, tableStartY + 6);
+      doc.text("Date", 182, tableStartY + 6);
+
+      doc.setFont("helvetica", "normal");
+      let rowY = tableStartY + 8;
+      let pageNum = 1;
+
+      filteredBills.forEach((bill) => {
+        if (rowY > 265) {
+          // Add a new page
+          doc.addPage();
+          pageNum += 1;
+
+          // Draw table header on new page
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setFillColor(241, 245, 249);
+          doc.rect(15, 15, 180, 8, "F");
+          doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+          doc.text("Patient Name", 18, 21);
+          doc.text("Invoice ID", 70, 21);
+          doc.text("Amount", 110, 21);
+          doc.text("Status", 135, 21);
+          doc.text("Method", 160, 21);
+          doc.text("Date", 182, 21);
+
+          doc.setFont("helvetica", "normal");
+          rowY = 23;
+        }
+
+        // Draw bottom border for row
+        doc.setDrawColor(241, 245, 249);
+        doc.line(15, rowY + 10, 195, rowY + 10);
+
+        // Draw values
+        doc.setFont("helvetica", "bold");
+        const nameText = bill.patientName.length > 20 ? bill.patientName.substring(0, 17) + "..." : bill.patientName;
+        doc.text(nameText, 18, rowY + 7);
+
+        doc.setFont("helvetica", "normal");
+        // Invoice ID short format
+        const shortId = bill._id.length > 10 ? bill._id.substring(bill._id.length - 8) : bill._id;
+        doc.text(shortId, 70, rowY + 7);
+
+        doc.text(`$${(bill.totalAmount || 0).toLocaleString()}`, 110, rowY + 7);
+        doc.text(bill.paymentStatus || "N/A", 135, rowY + 7);
+        doc.text(bill.paymentMethod || "N/A", 160, rowY + 7);
+
+        const dateText = bill.billDate ? format(new Date(bill.billDate), "yyyy-MM-dd") : "N/A";
+        doc.text(dateText, 182, rowY + 7);
+
+        rowY += 11;
+      });
+
+      // Footer
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+      doc.text("HMS Hospital Management System — Confidential", 15, 285);
+      doc.text(`Page ${pageNum}`, 180, 285);
+
+      doc.save(`HMS-Billing-Report-${new Date().toISOString().split('T')[0]}.pdf`);
+      toast.success("Billing summary report downloaded successfully!", { id: toastId });
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Failed to generate PDF report. Please try again.", { id: toastId });
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in max-w-(--breakpoint-2xl) mx-auto">
       
@@ -94,7 +217,10 @@ export default function AdminBillingClient({ initialBills }: AdminBillingClientP
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
            </div>
-           <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20">
+           <Button
+             className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20"
+             onClick={handleExportPDF}
+           >
               Generate Report
            </Button>
         </div>
